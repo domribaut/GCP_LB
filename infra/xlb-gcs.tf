@@ -66,12 +66,12 @@ resource "google_storage_bucket_object" "content_404" {
 
 # make bucket public  
 # must relax policy constraints/iam.allowedPolicyMemberDomains if set to something  more strict than Google default
-resource "google_project_organization_policy" "iam_allowedPolicyMemberDomains" {
-  project    = local.project_id
-  constraint = "iam.allowedPolicyMemberDomains"
+resource "google_org_policy_policy" "iam_allowedPolicyMemberDomains" {
+  name   = "projects/${local.project_id}/policies/iam.allowedPolicyMemberDomains"
+  parent = "projects/${local.project_id}"
 
-  restore_policy {
-    default = true
+  spec {
+    reset = true
   }
 }
 
@@ -81,7 +81,7 @@ resource "google_storage_bucket_iam_member" "iam_storage_bucket" {
   member = "allUsers"
   depends_on = [
     google_storage_bucket.storage_bucket,
-    google_project_organization_policy.iam_allowedPolicyMemberDomains
+    google_org_policy_policy.iam_allowedPolicyMemberDomains
   ]
 }
 
@@ -140,7 +140,6 @@ resource "google_compute_url_map" "lb_demo" {
 
 resource "google_compute_target_https_proxy" "lb_demo" {
   project  = local.project_id
-  provider = google-beta
   name     = "lb-demo-https-proxy"
 
   url_map = google_compute_url_map.lb_demo.id
